@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Collection Tracker</title>
+<link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="background-animation">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar / Navigation -->
+        <nav class="sidebar glass-panel">
+            <div class="logo">
+                <i class="fa-solid fa-wallet"></i>
+                <h2>DailyCollect</h2>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li data-tab="add">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    <span>Add Entry</span>
+                </li>
+                <li data-tab="history">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>History</span>
+                </li>
+                <li data-tab="ledger">
+                    <i class="fa-solid fa-book"></i>
+                    <span>Ledger</span>
+                </li>
+                <li data-tab="reports">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Reports</span>
+                </li>
+                <li data-tab="database">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Database</span>
+                </li>
+            </ul>
+        </nav>
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Dashboard Tab -->
+            <section id="dashboard" class="tab-pane active fade-in">
+                <header class="page-header">
+                    <h1>Overview</h1>
+                    <p>Your collection summary for today.</p>
+                </header>
+                
+                <div class="summary-cards">
+                    <div class="card glass-panel summary-card" onclick="showTodayDetails()" style="cursor: pointer;">
+                        <div class="card-icon"><i class="fa-solid fa-calendar-day"></i></div>
+                        <div class="card-info">
+                            <h3>Today's Total</h3>
+                            <h2 id="todayTotal">₹0.00</h2>
+                        </div>
+                    </div>
+                    <div class="card glass-panel summary-card">
+                        <div class="card-icon"><i class="fa-solid fa-calendar-week"></i></div>
+                        <div class="card-info">
+                            <h3>This Month</h3>
+                            <h2 id="monthTotal">₹0.00</h2>
+                            <a href="#" class="view-details-link" onclick="switchTab('reports'); return false;">Show all details <i class="fa-solid fa-arrow-right-long"></i></a>
+                        </div>
+                    </div>
+
+                    <div class="card glass-panel summary-card" onclick="showTodayDetails()" style="cursor: pointer;">
+                        <div class="card-icon"><i class="fa-solid fa-users"></i></div>
+                        <div class="card-info">
+                            <h3>Entries (Today)</h3>
+                            <h2 id="todayCount">0</h2>
+                            <p class="text-muted" style="font-size: 0.7rem;">Click for details</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-preview glass-panel mt-4">
+                    <div class="section-header">
+                        <h3><i class="fa-solid fa-bolt"></i> Recent Activity</h3>
+                        <button class="btn btn-text" onclick="switchTab('history')">View All</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="recentTable">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Party Name</th>
+                                    <th>Amount</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentListBody">
+                                <!-- Entries will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Add Entry Tab -->
+            <section id="add" class="tab-pane fade-in">
+                <header class="page-header">
+                    <h1>New Collection</h1>
+                    <p>Record a new payment received.</p>
+                </header>
+                
+                <!-- Unified Entry Form -->
+                <div id="unifiedFormContainer" class="form-container glass-panel">
+                    <form id="collectionForm">
+                        <input type="hidden" id="editEntryId" value="">
+                        
+                        <div class="form-row" style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                            <div class="form-group" style="flex: 1; margin: 0;">
+                                <label for="entryType"><i class="fa-solid fa-list-check"></i> Collection Type</label>
+                                <select id="entryType" class="form-control-ambient" style="width: 100%;">
+                                    <option value="daily">Daily Box</option>
+                                    <option value="loan">Loan</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex: 1; margin: 0;">
+                                <label for="entryDate"><i class="fa-regular fa-calendar"></i> Date</label>
+                                <input type="date" id="entryDate" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="accNo"><i class="fa-solid fa-hashtag"></i> Account No.</label>
+                            <input type="text" id="accNo" placeholder="Enter account number (e.g. 2)" required autocomplete="off">
+                            <ul id="accSuggestions" class="suggestions-list hidden"></ul>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="partyName"><i class="fa-regular fa-user"></i> Party Name</label>
+                            <input type="text" id="partyName" placeholder="Enter party name" required autocomplete="off">
+                            <ul id="partySuggestions" class="suggestions-list hidden"></ul>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="amount"><i class="fa-solid fa-indian-rupee-sign"></i> Amount Collected</label>
+                            <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" required>
+                        </div>
+                        
+                        <!-- Commission hint removed as per user request -->
+
+
+                        <div class="form-actions" style="display: flex; gap: 1rem;">
+                            <button type="submit" id="submitBtn" class="btn btn-primary" style="flex: 1;"><i class="fa-solid fa-check"></i> Save Collection</button>
+                            <button type="button" id="cancelEditBtn" class="btn btn-danger hidden" style="flex: 1;"><i class="fa-solid fa-times"></i> Cancel Edit</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- History Tab -->
+            <section id="history" class="tab-pane fade-in">
+                <header class="page-header history-header">
+                    <div>
+                        <h1>All Collections</h1>
+                        <p>Complete history of your received payments.</p>
+                    </div>
+                    <div class="history-actions">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="searchHistory" placeholder="Search by name, remarks...">
+                        </div>
+                        <button id="exportBtn" class="btn btn-secondary"><i class="fa-solid fa-download"></i> Export CSV</button>
+                    </div>
+                </header>
+
+                <div class="history-list glass-panel">
+                    <div class="table-responsive full-height-table">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Date</th>
+                                    <th>Acc No.</th>
+                                    <th>Party Name</th>
+                                    <th>Amount</th>
+                                    <th>Remarks</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyListBody">
+                                <!-- All entries will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="emptyHistoryState" class="empty-state hidden">
+                        <i class="fa-solid fa-inbox"></i>
+                        <p>No collections found matching your criteria.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reports Tab -->
+            <!-- Ledger Tab -->
+            <section id="ledger" class="tab-pane fade-in">
+                <header class="page-header">
+                    <h1>Party Ledger</h1>
+                    <p>Search a party to view their detailed transaction history.</p>
+                </header>
+
+                <div class="report-card glass-panel mb-4">
+                    <div class="form-row row-3">
+                        <div class="form-group">
+                            <label>Account Number</label>
+                            <input type="text" id="ledgerAccNo" placeholder="Enter Acc No...">
+                            <ul id="ledgerAccSuggestions" class="suggestions hidden"></ul>
+                        </div>
+                        <div class="form-group">
+                            <label>Party Name</label>
+                            <input type="text" id="ledgerPartyName" placeholder="Enter Party Name...">
+                            <ul id="ledgerPartySuggestions" class="suggestions hidden"></ul>
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 5px;">
+                            <button id="clearLedgerBtn" class="btn btn-secondary" style="width: 100%;">Clear</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ledgerContent" class="hidden">
+                    <div class="summary-cards mb-4">
+                        <div class="card glass-panel summary-card">
+                            <div class="card-icon"><i class="fa-solid fa-user"></i></div>
+                            <div class="card-info">
+                                <h3 id="ledgerDisplayName">Party Name</h3>
+                                <p id="ledgerDisplayType" class="text-muted">Account Type</p>
+                            </div>
+                        </div>
+                        <div class="card glass-panel summary-card">
+                            <div class="card-icon"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+                            <div class="card-info">
+                                <h3>Total Collections</h3>
+                                <h2 id="ledgerTotalAmount">₹0.00</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-card glass-panel full-width">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-list-check"></i> Transaction History</h3>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="report-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Amount</th>
+                                        <th>Remarks</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ledgerTableBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="ledgerEmptyState" class="empty-state">
+                    <i class="fa-solid fa-magnifying-glass" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                    <h3>No Party Selected</h3>
+                    <p>Enter an account number or name to view the ledger.</p>
+                </div>
+            </section>
+
+            <section id="reports" class="tab-pane fade-in">
+                <header class="page-header history-header">
+                    <div>
+                        <h1>Analytics & Reports</h1>
+                        <p id="reportTabPeriod">Visualise your collection data and generate reports.</p>
+                    </div>
+                    <div class="history-actions">
+                        <select id="reportPeriod" class="form-control-ambient">
+                            <option value="currentMonth">Current Month</option>
+                            <option value="lastMonth">Last Month</option>
+                            <option value="yearToDate">Year to Date</option>
+                            <option value="allTime">All Time</option>
+                            <option value="selectMonth">Select Month</option>
+                            <option value="custom">Custom Range</option>
+                        </select>
+                        <div id="monthPickerContainer" class="custom-date-range hidden">
+                            <input type="month" id="reportMonth" class="form-control-ambient">
+                        </div>
+                        <div id="customDateRange" class="custom-date-range hidden">
+                            <input type="date" id="reportDateFrom" class="form-control-ambient" style="width: auto;">
+                            <span class="text-muted">to</span>
+                            <input type="date" id="reportDateTo" class="form-control-ambient" style="width: auto;">
+                        </div>
+                        <button id="exportPdfBtn" class="btn btn-danger"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+                        <button id="exportExcelBtn" class="btn btn-secondary"><i class="fa-solid fa-file-excel"></i> Export Excel</button>
+                    </div>
+                </header>
+
+                <div class="summary-cards mb-4">
+                    <div class="card glass-panel summary-card">
+                        <div class="card-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                        <div class="card-info">
+                            <h3>Period Total</h3>
+                            <h2 id="reportPeriodTotal">₹0.00</h2>
+                        </div>
+                    </div>
+                    <div class="card glass-panel summary-card" style="border-left: 3px solid #f59e0b;">
+                        <div class="card-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;"><i class="fa-solid fa-coins"></i></div>
+                        <div class="card-info">
+                            <h3>Total Commission</h3>
+                            <h2 id="reportPeriodCommission">₹0.00</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="pdfReportContainer" class="reports-grid">
+                    <!-- Formal Header (PDF Export Only) -->
+                    <div class="pdf-header" style="width: 100%; border-bottom: 2px solid black; padding-bottom: 10px; margin-bottom: 20px; color: black;">
+                        <div style="font-size: 1.5rem; font-weight: bold;">
+                            Report Period: <span id="pdfDateFrom">-</span> to <span id="pdfDateTo">-</span>
+                        </div>
+                    </div>
+
+
+                    <div class="report-card glass-panel full-width mt-4">
+                        <div class="section-header">
+                            <h3><i class="fa-solid fa-table"></i> Monthly Detailed Report</h3>
+                            <div id="reportRangeDisplay" class="report-range-prominent">
+                                <i class="fa-solid fa-calendar-days"></i> Period: <span id="displayDateFrom">-</span> to <span id="displayDateTo">-</span>
+                            </div>
+                            <div class="table-legend">
+                                <span class="badge badge-loan">L: Loan (1%)</span>
+                                <span class="badge badge-daily">D: Daily (2.5%)</span>
+                                <span class="badge badge-withdrawn">W: Withdrawn (1%)</span>
+                            </div>
+                        </div>
+                        <div class="table-responsive spreadsheet-container">
+                            <table class="report-table spreadsheet-table">
+                                <thead id="partySummaryHead">
+                                    <!-- Populated via JS -->
+                                </thead>
+                                <tbody id="partySummaryBody">
+                                    <!-- Populated via JS -->
+                                </tbody>
+                                <tfoot id="partySummaryFooter">
+                                    <!-- Totals will be injected here -->
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Database Tab -->
+            <section id="database" class="tab-pane fade-in">
+                <header class="page-header">
+                    <h1>Database Management</h1>
+                    <p>Backup, restore, or reset your application data.</p>
+                </header>
+
+                <div class="summary-cards mb-4">
+                    <div class="card glass-panel summary-card" onclick="exportDatabase()" style="cursor: pointer;">
+                        <div class="card-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--secondary);"><i class="fa-solid fa-download"></i></div>
+                        <div class="card-info">
+                            <h3>Backup Data</h3>
+                            <p class="text-muted" style="font-size: 0.8rem;">Download all records to a JSON file.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="report-card glass-panel mb-4">
+                    <div class="section-header">
+                        <h3><i class="fa-solid fa-upload"></i> Restore from Backup</h3>
+                    </div>
+                    <div style="padding: 1.5rem;">
+                        <p class="text-muted mb-4">Select a previously downloaded backup file (.json) to restore your data. <br><strong>Note:</strong> This will replace your current data.</p>
+                        <input type="file" id="restoreFile" accept=".json" class="hidden">
+                        <button onclick="document.getElementById('restoreFile').click()" class="btn btn-primary">
+                            <i class="fa-solid fa-file-import"></i> Select Backup File
+                        </button>
+                    </div>
+                </div>
+
+                <div class="report-card glass-panel" style="border: 1px solid rgba(239, 68, 68, 0.3);">
+                    <div class="section-header" style="border-bottom-color: rgba(239, 68, 68, 0.1);">
+                        <h3 style="color: var(--danger);"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</h3>
+                    </div>
+                    <div style="padding: 1.5rem;">
+                        <p class="text-muted mb-4">Permanently delete all collections, parties, and withdrawal records. This action cannot be undone.</p>
+                        <button onclick="clearAllData()" class="btn btn-danger">
+                            <i class="fa-solid fa-trash-can"></i> Clear All Application Data
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Mobile Bottom Nav -->
+        <nav class="bottom-nav glass-panel">
+            <div class="nav-item active" data-tab="dashboard">
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" data-tab="history">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>History</span>
+            </div>
+            <div class="nav-item" data-tab="ledger">
+                <i class="fa-solid fa-book"></i>
+                <span>Ledger</span>
+            </div>
+            <div class="nav-item fab-container" data-tab="add">
+                <div class="fab">
+                    <i class="fa-solid fa-plus"></i>
+                </div>
+            </div>
+            <div class="nav-item" data-tab="reports">
+                <i class="fa-solid fa-chart-line"></i>
+                <span>Reports</span>
+            </div>
+            <div class="nav-item" data-tab="database">
+                <i class="fa-solid fa-database"></i>
+                <span>DB</span>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Today's Details Modal -->
+    <div id="todayDetailsModal" class="modal-overlay hidden">
+        <div class="modal-container glass-panel">
+            <div class="modal-header">
+                <h3>Today's Collections</h3>
+                <button class="btn-close" onclick="closeTodayDetails()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Acc No</th>
+                                <th>Party Name</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="todayDetailsBody">
+                            <!-- Injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toastMessage">Success!</span>
+    </div>
+
+<script src="script.js"></script>
+</body>
+</html>
